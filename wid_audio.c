@@ -1,11 +1,19 @@
 #include "wid_audio.h"
 #include "wid_graphics.h"
 #include <portaudio.h>
-#include <string.h>
+#include "panel_conf.h"
 
 #ifndef WAUDIO_PRINTF
-#define WAUDIO_PRINTF(...)
+#define WAUDIO_PRINTF(...) printf(__VA_ARGS__)
 #endif
+
+static volatile SDL_bool audio_started;
+void bspAudioStart() {
+    audio_started = SDL_TRUE;
+}
+void bspAudioStop() {
+    audio_started = SDL_FALSE;
+}
 
 static int pa_callback(
     const void* inputBuffer,
@@ -24,15 +32,15 @@ static int pa_callback(
     v->blockcounter++;
     v->lastblocksize = framesPerBuffer;
 
-#ifndef PANEL_AUDIO_NONBUFFERED_CALLS
+#ifndef PANEL_AUDIO_PROCESSING_IN_PORTAUDIO
     uint32_t pos = v->audio_tail % (WIDAUDIO_HW_BUFFER_SIZE * 2);
     for (unsigned i = 0; i < framesPerBuffer; i++) {
-        memcpy(
+        SDL_memcpy(
             &v->audio_in[pos * WIDAUDIO_HW_IN_CNANNELS],
             &((const WAudioT*)inputBuffer)[i * WIDAUDIO_HW_IN_CNANNELS],
             sizeof(WAudioT) * WIDAUDIO_HW_IN_CNANNELS
         );
-        memcpy(
+        SDL_memcpy(
             &((WAudioT*)outputBuffer)[i * WIDAUDIO_HW_OUT_CNANNELS],
             &v->audio_out[pos * WIDAUDIO_HW_OUT_CNANNELS],
             sizeof(WAudioT) * WIDAUDIO_HW_OUT_CNANNELS
@@ -40,9 +48,13 @@ static int pa_callback(
         pos = (pos + 1) % (WIDAUDIO_HW_BUFFER_SIZE * 2);
     }
     v->audio_tail = v->audio_tail + framesPerBuffer;
-#else // PANEL_AUDIO_NONBUFFERED_CALLS
-    v->process_callback(inputBuffer, outputBuffer, framesPerBuffer);
-#endif // PANEL_AUDIO_NONBUFFERED_CALLS
+#else // PANEL_AUDIO_PROCESSING_IN_PORTAUDIO
+    if (SDL_TRUE == audio_started) {
+        v->process_callback(inputBuffer, outputBuffer, framesPerBuffer);
+    } else {
+        SDL_memset(outputBuffer, 0, framesPerBuffer * sizeof(WAudioT));
+    }
+#endif // PANEL_AUDIO_PROCESSING_IN_PORTAUDIO
     return paContinue;
 }
 
@@ -103,7 +115,7 @@ static void wAudioProcess(void* wid, uint32_t clock)
         v->errorcounter_prev = errorcounter;
         v->v.need_redraw = 1;
     }
-#ifndef PANEL_AUDIO_NONBUFFERED_CALLS
+#ifndef PANEL_AUDIO_PROCESSING_IN_PORTAUDIO
     // TODO: time analysis
     while ((v->audio_tail - v->audio_head) > v->blocksize) {
         uint32_t current_app_pos = (v->audio_head) % (WIDAUDIO_HW_BUFFER_SIZE * 2);
@@ -111,7 +123,7 @@ static void wAudioProcess(void* wid, uint32_t clock)
         if (new_app_pos < v->blocksize) {
             // data should be linear for the callback, so we use buffer extension and additional input de-wrapping
             // and output wrapping steps
-            memcpy(
+            SDL_memcpy(
                 &v->audio_in[WIDAUDIO_HW_BUFFER_SIZE * 2 * WIDAUDIO_HW_IN_CNANNELS],
                 &v->audio_in[0],
                 sizeof(WAudioT) * WIDAUDIO_HW_IN_CNANNELS * (new_app_pos + 1)
@@ -121,7 +133,7 @@ static void wAudioProcess(void* wid, uint32_t clock)
                 &v->audio_out[current_app_pos * WIDAUDIO_HW_OUT_CNANNELS],
                 v->blocksize
             );
-            memcpy(
+            SDL_memcpy(
                 v->audio_out,
                 &v->audio_out[WIDAUDIO_HW_BUFFER_SIZE * 2 * WIDAUDIO_HW_OUT_CNANNELS],
                 sizeof(WAudioT) * WIDAUDIO_HW_OUT_CNANNELS * (new_app_pos + 1)
@@ -135,7 +147,7 @@ static void wAudioProcess(void* wid, uint32_t clock)
         }
         v->audio_head = v->audio_head + v->blocksize;
     }
-#endif // PANEL_AUDIO_NONBUFFERED_CALLS
+#endif // PANEL_AUDIO_PROCESSING_IN_PORTAUDIO
 }
 
 static void wAudioTerminate(void* wid)
@@ -189,7 +201,7 @@ static WidgetApi wAudioApi = {
     .terminate = wAudioTerminate
 };
 
-#ifndef PANEL_AUDIO_NONBUFFERED_CALLS
+#ifndef PANEL_AUDIO_PROCESSING_IN_PORTAUDIO
     #define BLOCKSIZE WIDAUDIO_HW_BUFFER_SIZE
 #else
     #define BLOCKSIZE v->blocksize
@@ -207,6 +219,7 @@ void wAudioInit(
     PanelAudioProcessCallbackT* process_callback)
 {
     memset(v, 0, sizeof(WidgetAudio));
+    audio_started = SDL_FALSE;
 
     if (dev_name_in)
         SDL_strlcpy(v->name_in, dev_name_in, WIDAUDIO_NAMELENGTH);
@@ -218,7 +231,7 @@ void wAudioInit(
         v->name_out[0] = 0;
     v->samplerate = samplerate;
  
-#ifndef PANEL_AUDIO_NONBUFFERED_CALLS
+#ifndef PANEL_AUDIO_PROCESSING_IN_PORTAUDIO
     SDL_assert(blocksize < WIDAUDIO_HW_BUFFER_SIZE);
 #endif
     v->blocksize = blocksize;

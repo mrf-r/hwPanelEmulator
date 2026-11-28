@@ -26,6 +26,12 @@ foreach(lib ${LIBS})
     link_directories(${${lib}_LIBRARY_DIRS})
 endforeach(lib)
 
+get_directory_property(hwpe_defs COMPILE_DEFINITIONS)
+if("DEBUG" IN_LIST hwpe_defs)
+    # message(STATUS "MY_DEF is defined here")
+    target_link_options(hwPanelEmulator PRIVATE -mconsole)
+endif()
+
 add_library(mbwmidi_config INTERFACE)
 target_sources(mbwmidi_config
     INTERFACE

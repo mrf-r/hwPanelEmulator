@@ -2,9 +2,9 @@
 #define __WID_AUDIO_H
 
 #include "widget.h"
-    
+
 #define WIDAUDIO_NAMELENGTH 32
-// #define PANEL_AUDIO_NONBUFFERED_CALLS
+#define PANEL_AUDIO_PROCESSING_IN_PORTAUDIO
 
 typedef enum {
     WAUDIO_OFF = 0,
@@ -20,10 +20,11 @@ typedef int16_t WAudioT;
 #endif
 typedef void PanelAudioProcessCallbackT(const WAudioT* const input, WAudioT* const output, const unsigned frameCount);
 
- // TODO: PANEL_AUDIO_BUFFER_SIZE configurable
+#ifndef PANEL_AUDIO_PROCESSING_IN_PORTAUDIO
 #ifndef WIDAUDIO_HW_BUFFER_SIZE
 #define WIDAUDIO_HW_BUFFER_SIZE 2048
-#endif
+#endif // WIDAUDIO_HW_BUFFER_SIZE
+#endif // PANEL_AUDIO_PROCESSING_IN_PORTAUDIO
 #define WIDAUDIO_HW_IN_CNANNELS 2
 #define WIDAUDIO_HW_OUT_CNANNELS 2
 
@@ -41,7 +42,7 @@ typedef struct {
     uint16_t errorcounter;
     uint16_t error_last;
     uint16_t errorcounter_prev;
-#ifndef PANEL_AUDIO_NONBUFFERED_CALLS
+#ifndef PANEL_AUDIO_PROCESSING_IN_PORTAUDIO
     // 3 buffers for unaligned
     WAudioT audio_out[WIDAUDIO_HW_BUFFER_SIZE * WIDAUDIO_HW_OUT_CNANNELS * 3];
     WAudioT audio_in[WIDAUDIO_HW_BUFFER_SIZE * WIDAUDIO_HW_IN_CNANNELS * 3];

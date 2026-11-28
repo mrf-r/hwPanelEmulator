@@ -21,6 +21,8 @@ extern "C" {
 uint32_t panelCriticalLoop(void);
 uint32_t bspGetMs(void);
 void bspDelayMs(const uint32_t time_ms);
+void bspAudioStart(void);
+void bspAudioStop(void);
 
 #ifdef __cplusplus
 }
