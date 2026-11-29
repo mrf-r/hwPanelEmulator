@@ -9,6 +9,7 @@ extern "C" {
 #include "wid_pot.h"
 #include "wid_encoder.h"
 #include "wid_framecounter.h"
+#include "wid_perfcounter.h"
 #include "wid_display_character.h"
 #include "wid_display_mono.h"
 #include "wid_display_multi.h"

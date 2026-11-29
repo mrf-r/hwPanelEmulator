@@ -15,7 +15,7 @@ typedef struct
 typedef struct {
     // redraw called each frame
     void (*redraw)(void* wid);
-    // process potentially not tied to frame rate, can be called more often or less often
+    // process potentially not tied to frame rate or events, can be called more often or less often
     void (*process)(void* wid, uint32_t clock);
     void (*keyboard)(void* wid, SDL_Event* e);
     void (*touchMove)(void* wid, WidgetTouchData* d, unsigned touch_elements);
@@ -49,21 +49,21 @@ typedef struct {
     uint32_t widget_color_helptext; // values or keyboard keys info
 } Panel;
 
+typedef struct
+{
+    volatile uint32_t last_cycle;
+    volatile uint32_t max_cycles;
+    volatile uint32_t min_cycles;
+    volatile uint32_t calls;
+}PerfStats;
+
+void perfStatsUpdate(PerfStats* stats, uint64_t start);
+
 extern Panel panel;
 extern uint32_t lcg;
 
-static inline uint32_t widgetRandom()
-{
-    lcg = lcg * 1103515245 + 12345;
-    return lcg;
-}
-
-static inline void widgetLed(Widget* v, uint32_t color)
-{
-    v->led = (color & 0x00FFFFFF) | (panel.widget_led_alpha << 24);
-    v->need_redraw = 1;
-}
-
+uint32_t widgetRandom();
+void widgetLed(Widget* v, uint32_t color);
 void widgetInit(
     Widget* v,
     void* parent,

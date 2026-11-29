@@ -382,7 +382,7 @@ FRESULT f_readdir(DIR_WRAPPER* dp, FILINFO* fno) {
         FF_PRINTF("ff: %s: %s\n", __func__, fno->fname);
         
         /* Get file stats */
-        char full_path[512];
+        char full_path[516];
         snprintf(full_path, sizeof(full_path), "%s/%s", dp->path, entry->d_name);
         
         struct stat st;

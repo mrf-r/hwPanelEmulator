@@ -41,22 +41,14 @@ Should be compatible with Arduino MIDI over serial.
 
 ### TODO:
 
+- clarify perf measuements
 - bsp*() methods should be not bsp, but hwpe, with user's bsp* wrapper, but for now it's ok
-- .process methods to be moved in panel
-    - main sdl thread: 60Hz - capture controls, redraw elements(need_redraw)
-    - fastloop: process controls, redraw commands(need_redraw), bspLedSet
 - pot/encoder rate limiter
 - audio runtime re-configuration 
 - midi select device or use default device
 - test midi over serial
 - config file
-- cycle measurements
 - put .process of some widgets to events?
-
-- audio processing time measurements
-- redraw - measurements of all chain
-- app measurements
-- replace widcounter with profiler - make it alwaysactive probably
 - scaleable gui (pixel level), standart units instead of pixels ??? (displays are the problem)
     - may be better to use some post processing for that?
 

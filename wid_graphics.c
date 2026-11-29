@@ -201,7 +201,20 @@ static const uint8_t fnt_6_width[] = {
     0x5 /*  */
 };
 
-static inline uint16_t drawChar(uint32_t* fb, uint16_t xp, uint16_t yp, uint16_t w, uint16_t h, const char ch, const uint32_t color)
+uint32_t dec2bcd(uint16_t dec)
+{
+    uint32_t result = 0;
+    int shift = 0;
+
+    while (dec) {
+        result += (dec % 10) << shift;
+        dec = dec / 10;
+        shift += 4;
+    }
+    return result;
+}
+
+uint16_t drawChar(uint32_t* fb, uint16_t xp, uint16_t yp, uint16_t w, uint16_t h, const char ch, const uint32_t color)
 {
     unsigned char c = ch;
     if ((c < 0x20) || (c > 0x7f))
@@ -249,12 +262,34 @@ void drawStringCentered(Widget* v, uint16_t xp, uint16_t yp, const char* str, co
     drawString(v, xp - len / 2, yp, str, color);
 }
 
+static const char toh[17] = "0123456789ABCDEF";
+
+void drawU32(Widget* v, uint16_t xp, uint16_t yp, uint32_t value, const uint32_t color)
+{    
+    uint16_t w = v->surface->w;
+    uint16_t h = v->surface->h;
+    uint32_t* bmp = (uint32_t*)v->surface->pixels;
+    for (int i = 7; i >= 0; i--) {
+        unsigned chv = (value >> (i * 4)) & 0xF;
+        drawChar(bmp, xp + (7 - i) * 7, yp, w, h, toh[chv], color);
+    }
+}
+void drawU16(Widget* v, uint16_t xp, uint16_t yp, uint16_t value, const uint32_t color)
+{    
+    uint16_t w = v->surface->w;
+    uint16_t h = v->surface->h;
+    uint32_t* bmp = (uint32_t*)v->surface->pixels;
+    for (int i = 3; i >= 0; i--) {
+        unsigned chv = (value >> (i * 4)) & 0xF;
+        drawChar(bmp, xp + (3 - i) * 7, yp, w, h, toh[chv], color);
+    }
+}
+
 void drawU16Centered(Widget* v, uint16_t xp, uint16_t yp, uint16_t value, const uint32_t color)
 {
     uint16_t w = v->surface->w;
     uint16_t h = v->surface->h;
     uint32_t* bmp = (uint32_t*)v->surface->pixels;
-    const char toh[17] = "0123456789ABCDEF";
     unsigned nz = 0;
     for (int i = 3; i >= 0; i--) {
         unsigned chv = (value >> (i * 4)) & 0xF;
@@ -299,7 +334,7 @@ void drawLedFill(Widget* v, const uint32_t color)
 }
 
 // put pixel for circle
-static inline void pp(uint16_t x, uint16_t y, uint16_t d, uint32_t* bmp, uint32_t color)
+void pp(uint16_t x, uint16_t y, uint16_t d, uint32_t* bmp, uint32_t color)
 {
     uint32_t pos = d * y + x;
     bmp[pos] = color;

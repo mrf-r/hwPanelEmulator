@@ -30,17 +30,6 @@
 #define PANEL_UNIT_SIZE 46
 #endif
 
-
-// --- to be implemented by user
-void panelConstruct(SDL_Renderer* rend);
-void appStart(void);
-void appLoop(uint32_t clock);
-void appCriticalLoop(uint32_t clock);
-// ---
-
-uint32_t lcg;
-Panel panel;
-
 #ifndef DEBUG_PRINTF
 #define DEBUG_PRINTF(...)
 #endif
@@ -52,6 +41,38 @@ Panel panel;
 #define TOUCHPOINT_MOUSE (MULTITOUCH_MAX_FINGERS)
 #define TOUCHPOINT_FINGER(x) (x)
 #define TOUCHPOINTS_TOTAL (MULTITOUCH_MAX_FINGERS + 1)
+
+
+// --- to be implemented by user
+void panelConstruct(SDL_Renderer* rend);
+void appStart(void);
+void appLoop(uint32_t clock);
+void appCriticalLoop(uint32_t clock);
+// ---
+
+extern PerfStats perfstats_panel;
+extern PerfStats perfstats_app_loop;
+extern PerfStats perfstats_app_criticalloop;
+
+uint32_t lcg;
+Panel panel;
+
+void perfStatsUpdate(PerfStats* stats, uint64_t start) {
+    uint64_t new_timer = SDL_GetPerformanceCounter();
+    uint64_t cycle = new_timer - start;
+    if (cycle > INT32_MAX) {
+        cycle = INT32_MAX;
+    }
+    uint32_t cycle32 = (uint32_t)cycle;
+    stats->last_cycle = cycle32;
+    if (cycle32 > stats->max_cycles) {
+        stats->max_cycles = cycle32;
+    }
+    if (cycle32 < stats->min_cycles) {
+        stats->min_cycles = cycle32;
+    }
+    stats->calls++;
+}
 
 static void panelInit()
 {
@@ -66,6 +87,18 @@ static void panelInit()
     panel.widget_color_pointed = PANEL_WIDGET_COLOR_POINTED;
     panel.widget_color_pressed = PANEL_WIDGET_COLOR_PRESSED;
     panel.widget_color_helptext = PANEL_WIDGET_COLOR_HELPTEXT;
+}
+
+uint32_t widgetRandom()
+{
+    lcg = lcg * 1103515245 + 12345;
+    return lcg;
+}
+
+void widgetLed(Widget* v, uint32_t color)
+{
+    v->led = (color & 0x00FFFFFF) | (panel.widget_led_alpha << 24);
+    v->need_redraw = 1;
 }
 
 void widgetInit(
@@ -191,8 +224,9 @@ static int critical_kill_timer = 0;
 uint32_t panelCriticalLoop()
 {
     const uint32_t clock = SDL_GetTicks();
-    widgetProcessAll(clock);
+    int64_t pss = SDL_GetPerformanceCounter();
     appCriticalLoop(clock);
+    perfStatsUpdate(&perfstats_app_criticalloop, pss);
     if (SDL_FALSE == loop) {
         // to kill user delay loop while exit was requested
         critical_kill_timer++;
@@ -212,7 +246,9 @@ SDLCALL int panelFastLoopThread(void* data)
     int ret = SDL_SetThreadPriority(SDL_THREAD_PRIORITY_TIME_CRITICAL);
     while(loop) {
         const uint32_t clock = panelCriticalLoop();
+        int64_t pss = SDL_GetPerformanceCounter();
         appLoop(clock);
+        perfStatsUpdate(&perfstats_app_loop, pss);
         SDL_Delay(1);
     }
     return ret;
@@ -262,7 +298,7 @@ int main(int argc, char* argv[])
     SDL_Renderer* rend = SDL_CreateRenderer(screen, -1, SDL_RENDERER_PRESENTVSYNC);
     SDL_Surface* surf = SDL_CreateRGBSurface(0, PANEL_SIZE_X, PANEL_SIZE_Y, 32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000);
     SDL_Texture* texture = SDL_CreateTextureFromSurface(rend, surf);
-
+    
     panelInit();
     SDL_SetRenderDrawColor(rend,
         (panel.widget_color_panel >> 16) & 0xFF,
@@ -281,6 +317,7 @@ int main(int argc, char* argv[])
     SDL_Thread *fastLoopThread = SDL_CreateThread(panelFastLoopThread, "panelFastLoop", 0);
     uint32_t render_time = 0;
     while (loop) {
+        int64_t pss = SDL_GetPerformanceCounter();
         uint32_t clock = SDL_GetTicks();
         if (clock - render_time < INT32_MAX) {
             fps_counter++;
@@ -423,6 +460,8 @@ int main(int argc, char* argv[])
             // } break;
             } // switch event
         } // event received
+        widgetProcessAll(clock);
+        perfStatsUpdate(&perfstats_panel, pss);
         SDL_Delay(1);
     }
     SDL_WaitThread(fastLoopThread, &ret);

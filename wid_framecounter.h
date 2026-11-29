@@ -8,7 +8,6 @@ typedef struct {
     uint32_t next_frame;
     uint16_t counter_proc;
     uint16_t frames_proc;
-    uint16_t frames_redraw;
 } WidgetFrameCounter;
 
 void wFrameCounterInit(

@@ -3,6 +3,9 @@
 
 #include "widget.h"
 
+uint32_t dec2bcd(uint16_t dec);
+void drawU32(Widget* v, uint16_t xp, uint16_t yp, uint32_t value, const uint32_t color);
+void drawU16(Widget* v, uint16_t xp, uint16_t yp, uint16_t value, const uint32_t color);
 void drawString(Widget* v, uint16_t xp, uint16_t yp, const char* str, const uint32_t color);
 void drawStringCentered(Widget* v, uint16_t xp, uint16_t yp, const char* str, const uint32_t color);
 void drawU16Centered(Widget* v, uint16_t xp, uint16_t yp, uint16_t value, const uint32_t color);

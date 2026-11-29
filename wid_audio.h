@@ -37,18 +37,21 @@ typedef struct {
     uint32_t blocksize;
     void* instance;
     uint8_t status;
+    // debug information
+#ifdef DEBUG
     uint16_t lastblocksize;
     uint16_t blockcounter;
     uint16_t errorcounter;
     uint16_t error_last;
     uint16_t errorcounter_prev;
+#endif // DEBUG
 #ifndef PANEL_AUDIO_PROCESSING_IN_PORTAUDIO
     // 3 buffers for unaligned
     WAudioT audio_out[WIDAUDIO_HW_BUFFER_SIZE * WIDAUDIO_HW_OUT_CNANNELS * 3];
     WAudioT audio_in[WIDAUDIO_HW_BUFFER_SIZE * WIDAUDIO_HW_IN_CNANNELS * 3];
     volatile uint32_t audio_head;
     volatile uint32_t audio_tail;
-#endif
+#endif // PANEL_AUDIO_PROCESSING_IN_PORTAUDIO
     PanelAudioProcessCallbackT* process_callback;
 } WidgetAudio;
 

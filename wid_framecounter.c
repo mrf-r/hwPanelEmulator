@@ -2,21 +2,7 @@
 #include "wid_graphics.h"
 #include "mbwmidi.h"
 
-#define FRAMECOUNTER_COLOR 0xFF000000
 #define FRAMECOUNTER_PERIOD_CLK_CYCLES MIDI_CLOCK_RATE
-
-static uint32_t dec2bcd(uint16_t dec)
-{
-    uint32_t result = 0;
-    int shift = 0;
-
-    while (dec) {
-        result += (dec % 10) << shift;
-        dec = dec / 10;
-        shift += 4;
-    }
-    return result;
-}
 
 static void wFrameCounterProcess(void* wid, uint32_t clock)
 {

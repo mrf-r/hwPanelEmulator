@@ -74,7 +74,7 @@ static void wmpmStop(WidgetMidi* v)
     Pm_Terminate();
 }
 
-static inline void pmEventSysexReceive(WidgetMidi* v, PmEvent ev)
+void pmEventSysexReceive(WidgetMidi* v, PmEvent ev)
 {
     // sysex timestamps are ignored
     for (int i = 0; i < 4; i++) {
@@ -122,7 +122,7 @@ static inline void pmEventSysexReceive(WidgetMidi* v, PmEvent ev)
     }
 }
 
-static inline void pmEventReceive(WidgetMidi* v, PmEvent ev)
+void pmEventReceive(WidgetMidi* v, PmEvent ev)
 {
     // TODO: realtime sync can be inserted in sysex. is that critical?
     // TODO: 2 and 3 bytes system common messages currently will be handles as single
@@ -155,7 +155,7 @@ static inline void pmEventReceive(WidgetMidi* v, PmEvent ev)
     }
 }
 
-static inline void pmSyxOutCompose(WidgetMidi* v, uint8_t byte)
+void pmSyxOutCompose(WidgetMidi* v, uint8_t byte)
 {
     v->pm_sysex_out[v->pm_sysex_out_len] = byte;
     v->pm_sysex_out_len++;

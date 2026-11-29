@@ -7,6 +7,7 @@
 #define WAUDIO_PRINTF(...) printf(__VA_ARGS__)
 #endif
 
+extern PerfStats perfstats_app_audio;
 static volatile SDL_bool audio_started;
 void bspAudioStart() {
     audio_started = SDL_TRUE;
@@ -23,15 +24,16 @@ static int pa_callback(
     PaStreamCallbackFlags statusFlags,
     void* userData)
 {
-    (void)timeInfo; // TODO: do something with timeInfo?
     WidgetAudio* v = (WidgetAudio*)userData;
+#ifdef DEBUG
+    (void)timeInfo; // TODO: do something with timeInfo?
     if (statusFlags) {
         v->errorcounter++;
         v->error_last = (uint16_t)statusFlags;
     }
     v->blockcounter++;
     v->lastblocksize = framesPerBuffer;
-
+#endif // DEBUG
 #ifndef PANEL_AUDIO_PROCESSING_IN_PORTAUDIO
     uint32_t pos = v->audio_tail % (WIDAUDIO_HW_BUFFER_SIZE * 2);
     for (unsigned i = 0; i < framesPerBuffer; i++) {
@@ -50,7 +52,9 @@ static int pa_callback(
     v->audio_tail = v->audio_tail + framesPerBuffer;
 #else // PANEL_AUDIO_PROCESSING_IN_PORTAUDIO
     if (SDL_TRUE == audio_started) {
+        int64_t pss = SDL_GetPerformanceCounter();
         v->process_callback(inputBuffer, outputBuffer, framesPerBuffer);
+        perfStatsUpdate(&perfstats_app_audio, pss);
     } else {
         SDL_memset(outputBuffer, 0, framesPerBuffer * sizeof(WAudioT));
     }
@@ -109,13 +113,8 @@ static void wAudioRedraw(void* wid) // TODO:
 static void wAudioProcess(void* wid, uint32_t clock)
 {
     (void)clock;
-    WidgetAudio* v = (WidgetAudio*)wid;
-    const uint16_t errorcounter = v->errorcounter;
-    if (errorcounter != v->errorcounter_prev) {
-        v->errorcounter_prev = errorcounter;
-        v->v.need_redraw = 1;
-    }
 #ifndef PANEL_AUDIO_PROCESSING_IN_PORTAUDIO
+    WidgetAudio* v = (WidgetAudio*)wid;
     // TODO: time analysis
     while ((v->audio_tail - v->audio_head) > v->blocksize) {
         uint32_t current_app_pos = (v->audio_head) % (WIDAUDIO_HW_BUFFER_SIZE * 2);
@@ -148,6 +147,7 @@ static void wAudioProcess(void* wid, uint32_t clock)
         v->audio_head = v->audio_head + v->blocksize;
     }
 #endif // PANEL_AUDIO_PROCESSING_IN_PORTAUDIO
+    (void)wid;
 }
 
 static void wAudioTerminate(void* wid)
